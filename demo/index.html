@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>claw-messages 组件测试页</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../src/styles.css" />
+    <style>
+      :root {
+        --page-bg: #111214;
+        --page-panel: #17181b;
+        --page-line: rgba(255, 255, 255, 0.08);
+        --page-text: #f4f5f6;
+        --page-muted: #9698a0;
+        --page-accent: #10a37f;
+      }
+
+      [data-page-theme="light"] {
+        --page-bg: #f5f6f7;
+        --page-panel: #ffffff;
+        --page-line: rgba(0, 0, 0, 0.08);
+        --page-text: #17181b;
+        --page-muted: #6a6d75;
+        --page-accent: #0c8c6d;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px 28px 40px;
+        background: var(--page-bg);
+        color: var(--page-text);
+        font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+          system-ui, sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .page-head h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      .sub {
+        margin: 4px 0 0;
+        color: var(--page-muted);
+        font-size: 12.5px;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .seg {
+        display: flex;
+        padding: 3px;
+        border: 1px solid var(--page-line);
+        border-radius: 10px;
+      }
+
+      .seg button {
+        padding: 5px 12px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--page-muted);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .seg button[aria-pressed="true"] {
+        background: var(--page-accent);
+        color: #ffffff;
+      }
+
+      .switch {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--page-muted);
+        cursor: pointer;
+      }
+
+      .page-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 300px;
+        gap: 18px;
+        align-items: start;
+      }
+
+      /* 窄屏改成单列，否则三栏会把卡片挤到没法看。 */
+      @media (max-width: 1100px) {
+        .page-main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .panel {
+        padding: 16px 18px 20px;
+        border: 1px solid var(--page-line);
+        border-radius: 14px;
+        background: var(--page-panel);
+      }
+
+      .panel h2 {
+        margin: 0 0 14px;
+        font-size: 15px;
+      }
+
+      .group-title {
+        margin: 18px 0 10px;
+        color: var(--page-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.07em;
+      }
+
+      .group-title:first-child {
+        margin-top: 0;
+      }
+
+      .demo-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .page-btn {
+        flex: none;
+        height: 30px;
+        padding: 0 12px;
+        border: 1px solid var(--page-line);
+        border-radius: 9px;
+        background: transparent;
+        color: var(--page-text);
+        font: inherit;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 140ms ease, color 140ms ease;
+      }
+
+      .page-btn:hover {
+        border-color: var(--page-accent);
+        color: var(--page-accent);
+      }
+
+      #live {
+        min-height: 120px;
+        padding: 12px;
+        border: 1px dashed var(--page-line);
+        border-radius: 12px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 132px;
+        padding: 10px 12px;
+        border: 1px solid var(--page-line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--page-text);
+        font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        resize: vertical;
+      }
+
+      .editor-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .editor-status {
+        color: var(--page-muted);
+        font-size: 12px;
+      }
+
+      .log {
+        max-height: 640px;
+        margin: 0;
+        padding-left: 18px;
+        overflow: auto;
+        color: var(--page-muted);
+        font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+        font-size: 11.5px;
+        line-height: 1.7;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <div>
+        <h1>claw-messages 组件测试页</h1>
+        <p class="sub" id="summary"></p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="主题">
+          <button type="button" data-theme-btn="dark" aria-pressed="true">深色</button>
+          <button type="button" data-theme-btn="light" aria-pressed="false">浅色</button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="md-toggle" checked />
+          Markdown 渲染 text
+        </label>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <section class="panel">
+        <h2>全部组件</h2>
+        <div id="gallery"></div>
+      </section>
+
+      <section class="panel">
+        <h2>交互演示</h2>
+        <div class="demo-buttons">
+          <button class="page-btn" type="button" data-demo="stream-text">流式文本</button>
+          <button class="page-btn" type="button" data-demo="stream-thinking">流式思考</button>
+          <button class="page-btn" type="button" data-demo="update">追加后替换</button>
+          <button class="page-btn" type="button" data-demo="remove">追加后移除</button>
+          <button class="page-btn" type="button" data-demo="bad">坏消息</button>
+          <button class="page-btn" type="button" data-demo="clear">清空</button>
+        </div>
+        <div id="live"></div>
+
+        <h3 class="group-title">JSON 试渲染</h3>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="editor-row">
+          <button class="page-btn" type="button" data-demo="render-json">校验并渲染</button>
+          <span class="editor-status" id="editor-status"></span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h2>动作日志</h2>
+        <ol class="log" id="log"></ol>
+      </aside>
+    </main>
+
+    <script src="./bundle.js"></script>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "name": "claw-messages",
+  "version": "0.1.0",
+  "description": "Claw 消息组件：bot 回复可能出现的各种信息形态。原生 DOM，text 默认按 Markdown 渲染（marked + prismjs），可用 markdown: false 关掉。",
+  "type": "module",
+  "license": "MIT",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./markdown": {
+      "types": "./types/markdown.d.ts",
+      "default": "./src/markdown.js"
+    },
+    "./styles.css": "./src/styles.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "types": "tsc -p jsconfig.json",
+    "demo": "node demo/build.mjs",
+    "demo:serve": "node demo/serve.mjs",
+    "pack:vendor": "npm pack --pack-destination ../desktop-bot/vendor"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "marked": "^18.4.1",
+    "prismjs": "^1.30.0"
+  },
+  "devDependencies": {
+    "@types/prismjs": "^1.26.6",
+    "esbuild": "^0.28.2"
+  }
+}
