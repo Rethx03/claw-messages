@@ -9,6 +9,7 @@
  * @property {string} [value] 选项值、决策值
  * @property {string} [text] 附带文本，例如要复制的代码
  * @property {string} [url] 链接地址
+ * @property {string} [requestId] 控制的回执 ID：confirm / reject 凭它对账，迟到的旧回执不会误结算
  *
  * @typedef {Object} RenderContext
  * @property {Document} doc
@@ -43,6 +44,10 @@ export type Action = {
      * 链接地址
      */
     url?: string;
+    /**
+     * 控制的回执 ID：confirm / reject 凭它对账，迟到的旧回执不会误结算
+     */
+    requestId?: string;
 };
 export type RenderContext = {
     doc: Document;

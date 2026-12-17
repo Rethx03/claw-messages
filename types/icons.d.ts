@@ -31,3 +31,8 @@ export declare const STATUS: {
         tone: string;
     };
 };
+/** 长任务状态 → 胶囊文案与色调（job / goal / workflow / dispatch / schedule 共用）。 */
+export declare const RUN_STATUS: Record<string, {
+    label: string;
+    tone: string;
+}>;

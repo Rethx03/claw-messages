@@ -1060,6 +1060,7 @@
         padding: 0 8px;
         border-radius: 999px;
         font-size: 11.5px;
+        transition: background-color 160ms ease, color 160ms ease;
       }
 
       .cm-pill[data-tone="run"] {
@@ -1544,6 +1545,650 @@
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* ---------------- 长任务：job / goal / workflow ---------------- */
+
+.cm-run,
+.cm-computer,
+.cm-schedule,
+.cm-dispatch,
+.cm-qa,
+.cm-slash,
+.cm-delivery,
+.cm-connect {
+  max-width: 76%;
+  border: 1px solid var(--cm-line);
+  border-radius: 12px;
+  background: var(--cm-card);
+  overflow: hidden;
+}
+
+.cm-run-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--cm-value);
+  text-align: left;
+  transition: background-color 140ms ease;
+}
+
+/* 只有可点开的标题才给手型和悬停。 */
+button.cm-run-head {
+  cursor: pointer;
+}
+
+button.cm-run-head:hover {
+  background: var(--cm-fill-subtle);
+}
+
+.cm-schedule-head,
+.cm-dispatch-head,
+.cm-delivery-head,
+.cm-connect-head,
+.cm-qa-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--cm-line);
+  color: var(--cm-text);
+  font-weight: 600;
+}
+
+/* computer use 与斜杠命令是状态卡：下面可能什么都没有，标题不带分隔线。 */
+.cm-computer-head,
+.cm-slash-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: var(--cm-text);
+  font-weight: 600;
+}
+
+.cm-run-ico,
+.cm-computer-ico,
+.cm-schedule-ico,
+.cm-dispatch-ico,
+.cm-delivery-ico,
+.cm-slash-ico,
+.cm-connect-ico,
+.cm-qa-ico,
+.cm-delivery-item-ico,
+.cm-connect-entry-ico,
+.cm-dispatch-state-ico {
+  flex: none;
+  display: flex;
+  color: var(--cm-muted);
+}
+
+.cm-run-title,
+.cm-computer-title,
+.cm-schedule-title,
+.cm-dispatch-title,
+.cm-delivery-title,
+.cm-connect-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-run-sub,
+.cm-computer-app {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cm-muted);
+  font-family: var(--cm-mono);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-run-chev {
+  flex: none;
+  display: flex;
+  color: var(--cm-faint);
+  transition: transform 160ms ease;
+}
+
+.cm-run[data-open="true"] .cm-run-chev {
+  transform: rotate(180deg);
+}
+
+.cm-schedule-head .cm-count,
+.cm-dispatch-head .cm-count,
+.cm-delivery-head .cm-count,
+.cm-connect-head .cm-count {
+  margin-left: auto;
+  color: var(--cm-faint);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 输出区与工具卡同一套折叠：高度走 grid-template-rows，收起时摘掉可见性。 */
+.cm-run-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 180ms ease, visibility 0s linear 180ms;
+}
+
+.cm-run[data-open="true"] .cm-run-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 180ms ease, visibility 0s;
+}
+
+.cm-run-body-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cm-run-output {
+  margin: 0;
+  max-height: 220px;
+  padding: 9px 12px 12px;
+  overflow: auto;
+  background: var(--cm-term-bg);
+  color: var(--cm-term-fg);
+  font-family: var(--cm-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cm-run-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 9px;
+}
+
+.cm-run-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--cm-fill-strong);
+  overflow: hidden;
+}
+
+.cm-run-bar i {
+  display: block;
+  height: 100%;
+  background: var(--cm-accent);
+  transition: width 300ms ease;
+}
+
+.cm-run-progress-label {
+  flex: none;
+  color: var(--cm-faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-run-extra {
+  padding: 0 12px 9px;
+}
+
+.cm-run-metrics,
+.cm-run-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-run-metric,
+.cm-run-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+.cm-run-metric-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-run-metric-value {
+  flex: none;
+  color: var(--cm-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-run-metric[data-state="done"] .cm-run-metric-value {
+  color: var(--cm-accent-bright);
+}
+
+.cm-run-metric[data-state="fail"] .cm-run-metric-value {
+  color: var(--cm-danger);
+}
+
+.cm-run-step[data-state="done"] {
+  color: var(--cm-value);
+}
+
+.cm-run-step[data-state="run"] {
+  color: var(--cm-text);
+}
+
+.cm-run-step .cm-dot {
+  flex: none;
+  display: flex;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  color: var(--cm-faint);
+}
+
+.cm-run-step[data-state="done"] .cm-dot {
+  color: var(--cm-accent);
+}
+
+.cm-run-step[data-state="run"] .cm-dot {
+  color: var(--cm-accent-bright);
+}
+
+.cm-run-step[data-state="fail"] .cm-dot {
+  color: var(--cm-danger);
+}
+
+.cm-run-notice {
+  padding: 0 12px 9px;
+}
+
+.cm-run-notice .cm-notice {
+  max-width: none;
+}
+
+.cm-run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 9px;
+}
+
+.cm-run-meta-item {
+  color: var(--cm-faint);
+  font-size: 11.5px;
+}
+
+.cm-run-controls,
+.cm-computer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+/* ---------------- computer use 状态 ---------------- */
+
+.cm-computer-dots {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cm-computer-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cm-accent-bright);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.cm-computer-dots i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.cm-computer-dots i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.cm-computer-note {
+  padding: 0 12px 9px;
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+.cm-computer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 9px;
+}
+
+.cm-computer-meta-item {
+  color: var(--cm-faint);
+  font-size: 11.5px;
+}
+
+/* ---------------- 定时任务 / 任务分发 / 交付 / 连接 ---------------- */
+
+.cm-schedule-list,
+.cm-dispatch-list,
+.cm-delivery-list,
+.cm-connect-list {
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+}
+
+.cm-schedule-task,
+.cm-dispatch-task,
+.cm-delivery-item,
+.cm-connect-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  /* 窄容器里让按钮换到下一行，而不是把文字列挤没。 */
+  flex-wrap: wrap;
+}
+
+.cm-schedule-text,
+.cm-dispatch-text,
+.cm-delivery-text {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cm-connect-text {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.cm-schedule-name,
+.cm-dispatch-agent,
+.cm-delivery-name,
+.cm-connect-name {
+  overflow: hidden;
+  color: var(--cm-value);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-schedule-cron {
+  color: var(--cm-muted);
+  font-family: var(--cm-mono);
+  font-size: 12px;
+}
+
+.cm-schedule-next,
+.cm-schedule-last,
+.cm-delivery-meta,
+.cm-connect-type {
+  color: var(--cm-faint);
+  font-size: 11.5px;
+}
+
+.cm-schedule-task[data-enabled="false"] .cm-schedule-name,
+.cm-schedule-task[data-enabled="false"] .cm-schedule-cron {
+  color: var(--cm-faint);
+}
+
+.cm-schedule-actions,
+.cm-dispatch-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.cm-dispatch-dot {
+  flex: none;
+  display: flex;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  color: var(--cm-faint);
+}
+
+.cm-dispatch-task[data-state="run"] .cm-dispatch-dot {
+  color: var(--cm-accent-bright);
+}
+
+.cm-dispatch-task[data-state="ok"] .cm-dispatch-dot {
+  color: var(--cm-accent);
+}
+
+.cm-dispatch-task[data-state="fail"] .cm-dispatch-dot {
+  color: var(--cm-danger);
+}
+
+.cm-dispatch-agent {
+  color: var(--cm-text);
+  font-size: 12.5px;
+}
+
+.cm-dispatch-task-text {
+  overflow: hidden;
+  color: var(--cm-value);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-dispatch-callback,
+.cm-connect-detail,
+.cm-connect-tools {
+  color: var(--cm-muted);
+  font-size: 12px;
+}
+
+.cm-delivery-summary {
+  padding: 8px 12px 0;
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+.cm-delivery-thumb {
+  flex: none;
+  width: 40px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--cm-elevated);
+  object-fit: cover;
+}
+
+.cm-connect-entry[data-state="disconnected"] .cm-connect-name {
+  color: var(--cm-muted);
+}
+
+.cm-connect-entry[data-state="error"] .cm-connect-name {
+  color: var(--cm-danger);
+}
+
+/* ---------------- 问答 / 斜杠命令 ---------------- */
+
+.cm-qa-head {
+  align-items: flex-start;
+}
+
+.cm-qa-q {
+  flex: 1;
+  min-width: 0;
+  color: var(--cm-text);
+  font-weight: 600;
+}
+
+.cm-qa-hint {
+  padding: 8px 12px 0;
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+.cm-qa-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px 12px;
+}
+
+.cm-qa-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 长选项允许多行，和选项按钮同一套规则。 */
+.cm-qa-opts .cm-btn {
+  height: auto;
+  min-height: 32px;
+  padding: 6px 14px;
+  white-space: normal;
+  text-align: left;
+}
+
+.cm-qa-row {
+  display: flex;
+  gap: 6px;
+}
+
+.cm-qa-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--cm-line-strong);
+  border-radius: var(--cm-r-ctl);
+  background: var(--cm-elevated);
+  color: var(--cm-text);
+  font: inherit;
+}
+
+.cm-qa-input::placeholder {
+  color: var(--cm-faint);
+}
+
+.cm-qa-input:focus {
+  border-color: var(--cm-accent);
+}
+
+.cm-qa-answer {
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+/* ---------------- 斜杠命令卡 ---------------- */
+
+.cm-slash-head .cm-pill {
+  margin-left: auto;
+}
+
+.cm-slash-name {
+  flex: none;
+  color: var(--cm-accent-bright);
+  font-family: var(--cm-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cm-slash-args {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cm-muted);
+  font-family: var(--cm-mono);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cm-slash-desc {
+  padding: 0 12px 9px;
+  color: var(--cm-muted);
+  font-size: 12.5px;
+}
+
+.cm-slash-output {
+  margin: 0 12px 9px;
+  max-height: 220px;
+  padding: 9px 11px;
+  overflow: auto;
+  border-radius: 9px;
+  background: var(--cm-term-bg);
+  color: var(--cm-term-fg);
+  font-family: var(--cm-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cm-slash-note {
+  padding: 0 12px 10px;
+  color: var(--cm-faint);
+  font-size: 12px;
+}
+
+/* 等待确认或连接中的按钮不给点。 */
+.cm-btn:disabled {
+  color: var(--cm-faint);
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* 浅色下这些是关键信息（时间、文件信息、计数），用 faint 会明显偏淡。 */
+.cm-root[data-theme="light"] .cm-schedule-next,
+.cm-root[data-theme="light"] .cm-schedule-last,
+.cm-root[data-theme="light"] .cm-delivery-meta,
+.cm-root[data-theme="light"] .cm-connect-type,
+.cm-root[data-theme="light"] .cm-run-meta-item,
+.cm-root[data-theme="light"] .cm-computer-meta-item,
+.cm-root[data-theme="light"] .cm-run-progress-label,
+.cm-root[data-theme="light"] .cm-schedule-head .cm-count,
+.cm-root[data-theme="light"] .cm-dispatch-head .cm-count,
+.cm-root[data-theme="light"] .cm-delivery-head .cm-count,
+.cm-root[data-theme="light"] .cm-connect-head .cm-count {
+  color: var(--cm-muted);
+}
+
+/* 窄容器里让这些卡片占满可用宽度：列表行本来就挤，再留 24% 空白只会让操作折行。 */
+.cm-stream {
+  container-type: inline-size;
+}
+
+@container (max-width: 480px) {
+  .cm-run,
+  .cm-computer,
+  .cm-schedule,
+  .cm-dispatch,
+  .cm-qa,
+  .cm-slash,
+  .cm-delivery,
+  .cm-connect {
+    max-width: 100%;
+  }
 }
 
 /* ---------------- 入场与状态切换 ---------------- */

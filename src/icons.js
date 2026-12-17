@@ -32,6 +32,15 @@ export const ICONS = {
   cursor: svg('<path d="M3.6 2.4 10.2 7l-3 .7-1.3 3-2.3-8.3Z"/>'),
   system: svg('<rect x="3.6" y="3.6" width="6.8" height="6.8" rx="1.4"/><path d="M5.8 1.9v1.7M8.2 1.9v1.7M5.8 10.4v1.7M8.2 10.4v1.7M1.9 5.8h1.7M1.9 8.2h1.7M10.4 5.8h1.7M10.4 8.2h1.7"/>'),
   context: svg('<path d="M11.4 7a4.4 4.4 0 1 1-1.3-3.1"/><path d="M11.5 2.2v2.5H9"/>'),
+  pause: svg('<path d="M5.2 3v8M8.8 3v8"/>'),
+  play: svg('<path d="M4.6 2.8v8.4L11 7 4.6 2.8Z"/>'),
+  retry: svg('<path d="M2.6 7a4.4 4.4 0 1 0 1.3-3.1"/><path d="M2.5 2.2v2.5H5"/>'),
+  target: svg('<circle cx="7" cy="7" r="4.8"/><circle cx="7" cy="7" r="1.9"/>'),
+  flow: svg('<circle cx="3.4" cy="3.6" r="1.6"/><circle cx="10.6" cy="10.4" r="1.6"/><path d="M5 3.6h2.4a2 2 0 0 1 2 2v3.2"/>'),
+  plug: svg('<path d="M5 2v3M9 2v3"/><path d="M3.4 5h7.2v2.6a3.6 3.6 0 0 1-7.2 0V5Z"/><path d="M7 11.2v.8"/>'),
+  box: svg('<path d="M7 1.9 11.6 4.3v5.4L7 12.1 2.4 9.7V4.3L7 1.9Z"/><path d="M2.4 4.3 7 6.7l4.6-2.4M7 6.7v5.4"/>'),
+  chat: svg('<path d="M2.4 3.2h9.2v6.2H6.4l-2.8 2.4V9.4h-1.2V3.2Z"/>'),
+  slash: svg('<path d="M8.8 2.2 5.2 11.8"/>'),
 };
 
 /** 展开/收起箭头。 */
@@ -50,3 +59,13 @@ export const STATUS = {
   ask: { label: "等确认", tone: "ask" },
   idle: { label: "已取消", tone: "idle" },
 };
+
+/** 长任务状态 → 胶囊文案与色调（job / goal / workflow / dispatch / schedule 共用）。 */
+export const RUN_STATUS = /** @type {Record<string, { label: string, tone: string }>} */ ({
+  queued: { label: "排队中", tone: "idle" },
+  run: { label: "进行中", tone: "run" },
+  paused: { label: "已暂停", tone: "ask" },
+  ok: { label: "完成", tone: "ok" },
+  fail: { label: "失败", tone: "fail" },
+  idle: { label: "已取消", tone: "idle" },
+});
