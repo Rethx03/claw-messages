@@ -8,12 +8,16 @@ import { SAMPLES } from "../test/samples.mjs";
 
 const GROUPS = [
   { title: "文本", kinds: ["text", "code", "list", "table", "quote"] },
-  { title: "工具调用", kinds: ["tool"] },
-  { title: "需要你决定", kinds: ["ask", "choice", "plan"] },
+  { title: "工具调用", kinds: ["tool", "slash"] },
+  { title: "需要你决定", kinds: ["ask", "choice", "plan", "qa"] },
   { title: "过程", kinds: ["thinking", "progress", "summary"] },
-  { title: "产出", kinds: ["image", "artifact", "memory"] },
+  { title: "长任务", kinds: ["job", "goal", "workflow"] },
+  { title: "computer use", kinds: ["computer"] },
+  { title: "定时任务", kinds: ["schedule"] },
+  { title: "任务分发", kinds: ["dispatch", "agents"] },
+  { title: "产出", kinds: ["image", "artifact", "memory", "delivery"] },
+  { title: "连接", kinds: ["connect"] },
   { title: "异常", kinds: ["notice"] },
-  { title: "子代理", kinds: ["agents"] },
 ];
 
 const galleryEl = document.getElementById("gallery");
@@ -105,6 +109,46 @@ const DEMOS = {
       clearInterval(timer);
       thinking.finish({ open: true });
     }, 28);
+  },
+
+  /** 持续输出、进度和完成通知一起演：长任务控制器。 */
+  "stream-job"() {
+    const job = live.beginJob({ title: "构建安装包", target: "npm run dist", open: true });
+    const lines = ["打包 renderer…", "打包 main…", "签名…"];
+    let step = 0;
+    const timer = setInterval(() => {
+      if (step < lines.length) {
+        job.push((step ? "\n" : "") + lines[step]);
+        job.progress({ value: step + 1, max: lines.length });
+        step += 1;
+        return;
+      }
+      clearInterval(timer);
+      job.status("ok");
+      job.finish({
+        notice: { title: "构建完成", detail: "产物 3 个，0 个失败。", actions: ["打开目录"] },
+      });
+    }, 420);
+  },
+
+  /** computer use 状态：说明就地更新，结束后状态卡自己收尾。 */
+  "demo-computer"() {
+    const computer = live.beginComputer({
+      title: "正在操作电脑",
+      app: "Chrome",
+      meta: ["已用 0 秒"],
+    });
+    const notes = ["正在点击搜索结果", "正在输入关键词", "正在等待页面加载"];
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i < notes.length) {
+        computer.note(notes[i]);
+        i += 1;
+        return;
+      }
+      clearInterval(timer);
+      computer.finish({ status: "ok", note: "操作完成，页面已跳到搜索结果。" });
+    }, 900);
   },
 
   update() {
