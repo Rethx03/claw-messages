@@ -1,6 +1,6 @@
 {
   "name": "claw-messages",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claw 消息组件：bot 回复可能出现的各种信息形态。原生 DOM，text 默认按 Markdown 渲染（marked + prismjs），可用 markdown: false 关掉。",
   "type": "module",
   "license": "MIT",
