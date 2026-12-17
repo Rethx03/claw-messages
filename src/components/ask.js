@@ -131,7 +131,9 @@ export function renderChoice(item, ctx) {
  */
 export function renderPlan(item, ctx) {
   const { doc } = ctx;
+  const status = item.status || "pending";
   const box = el(doc, "div", "cm-plan");
+  box.setAttribute("data-status", status);
 
   const head = el(doc, "div", "cm-plan-head", item.title);
   head.appendChild(el(doc, "span", "cm-count", item.steps.length + " 步"));
@@ -147,6 +149,14 @@ export function renderPlan(item, ctx) {
   box.appendChild(list);
 
   const actions = el(doc, "div", "cm-plan-actions");
+
+  // 已开始或已完成：不再给按钮，重绘后也不会退回可点状态。
+  if (status !== "pending") {
+    actions.appendChild(el(doc, "span", "cm-ask-hint", status === "done" ? "已完成" : "已开始"));
+    box.appendChild(actions);
+    return box;
+  }
+
   actions.appendChild(
     button(doc, "开始执行", "primary", () => {
       ctx.emit({ type: "plan.start", item });

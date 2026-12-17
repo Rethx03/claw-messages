@@ -138,6 +138,10 @@ export type PlanMessage = {
     kind: "plan";
     title: string;
     steps: string[];
+    /**
+     * 缺省 pending；已开始或已完成时不再显示按钮
+     */
+    status?: "pending" | "started" | "done";
 };
 export type ThinkingMessage = {
     kind: "thinking";
@@ -223,7 +227,246 @@ export type AgentsMessage = {
     title?: string;
     agents: AgentItem[];
 };
-export type Message = TextMessage | CodeMessage | ListMessage | TableMessage | QuoteMessage | ToolMessage | AskMessage | ChoiceMessage | PlanMessage | ThinkingMessage | ProgressMessage | SummaryMessage | ImageMessage | ArtifactMessage | MemoryMessage | NoticeMessage | AgentsMessage;
+export type RunStatus = "queued" | "run" | "paused" | "ok" | "fail" | "idle";
+export type RunProgress = {
+    /**
+     * 已完成量
+     */
+    value: number;
+    /**
+     * 总量，缺省按 100
+     */
+    max?: number;
+    /**
+     * 进度说明，例如「3 / 12」
+     */
+    label?: string;
+};
+export type RunNotice = {
+    title: string;
+    detail?: string;
+    tone?: "" | "warn" | "fail";
+    actions?: string[];
+};
+export type RunFields = {
+    /**
+     * 缺省 run
+     */
+    status?: RunStatus;
+    progress?: RunProgress;
+    /**
+     * 持续输出的尾部内容
+     */
+    output?: string;
+    /**
+     * 结束时的通知
+     */
+    notice?: RunNotice;
+    /**
+     * 可用的独立控制（pause / resume / cancel / retry），缺省按 status 推导
+     */
+    controls?: string[];
+    /**
+     * 常驻显示的补充信息
+     */
+    meta?: string[];
+    /**
+     * 输出区是否展开
+     */
+    open?: boolean;
+};
+export type JobMessage = RunFields & {
+    kind: "job";
+    title: string;
+    target?: string;
+};
+export type GoalMetric = {
+    label: string;
+    value: string;
+    state?: ProgressState;
+};
+export type GoalMessage = RunFields & {
+    kind: "goal";
+    title: string;
+    detail?: string;
+    metrics?: GoalMetric[];
+};
+export type WorkflowMessage = RunFields & {
+    kind: "workflow";
+    title: string;
+    steps?: ProgressStep[];
+};
+export type ComputerMessage = {
+    kind: "computer";
+    /**
+     * 状态标题，例如「正在操作电脑」
+     */
+    title: string;
+    /**
+     * 正在操作的应用或窗口
+     */
+    app?: string;
+    /**
+     * 缺省 run
+     */
+    status?: ToolStatus;
+    /**
+     * 当前在做什么，或结束原因
+     */
+    note?: string;
+    /**
+     * 常驻显示的补充信息
+     */
+    meta?: string[];
+};
+export type ScheduleTask = {
+    id: string;
+    name: string;
+    /**
+     * 表达式或自然语言描述
+     */
+    cron: string;
+    /**
+     * 下次运行时间
+     */
+    next?: string;
+    /**
+     * 上次运行时间
+     */
+    last?: string;
+    /**
+     * 缺省 true
+     */
+    enabled?: boolean;
+    /**
+     * 上次运行的结果
+     */
+    status?: RunStatus;
+};
+export type ScheduleMessage = {
+    kind: "schedule";
+    title?: string;
+    tasks: ScheduleTask[];
+};
+export type DispatchTask = {
+    id: string;
+    /**
+     * 子代理名
+     */
+    agent?: string;
+    task: string;
+    state: RunStatus;
+    /**
+     * 回调结果摘要
+     */
+    callback?: string;
+};
+export type DispatchMessage = {
+    kind: "dispatch";
+    title?: string;
+    tasks: DispatchTask[];
+};
+export type QaStatus = "pending" | "answered" | "skipped";
+export type QaMessage = {
+    kind: "qa";
+    /**
+     * 宿主关联键，原样随动作回传
+     */
+    id?: string;
+    q: string;
+    hint?: string;
+    /**
+     * 快捷选项
+     */
+    options?: string[];
+    /**
+     * 自由输入的占位文字
+     */
+    placeholder?: string;
+    /**
+     * 已回答的内容
+     */
+    answer?: string;
+    /**
+     * 缺省 pending；已答或跳过时不再显示输入
+     */
+    status?: QaStatus;
+};
+export type SlashMessage = {
+    kind: "slash";
+    /**
+     * 命令名，例如「/compact」
+     */
+    name: string;
+    /**
+     * 参数
+     */
+    args?: string;
+    /**
+     * 命令说明
+     */
+    desc?: string;
+    /**
+     * 缺省 ok
+     */
+    status?: ToolStatus;
+    /**
+     * 命令输出
+     */
+    output?: string;
+    /**
+     * 补充说明
+     */
+    note?: string;
+};
+export type DeliveryItemKind = "att" | "image" | "artifact";
+export type DeliveryItem = {
+    /**
+     * 稳定标识：同名文件可能来自不同目录，宿主靠它解析
+     */
+    id: string;
+    kind: DeliveryItemKind;
+    name: string;
+    /**
+     * 大小、格式等补充信息
+     */
+    meta?: string;
+    /**
+     * 图片地址
+     */
+    src?: string;
+};
+export type DeliveryMessage = {
+    kind: "delivery";
+    title?: string;
+    summary?: string;
+    items: DeliveryItem[];
+};
+export type ConnectType = "mcp" | "plugin" | "external";
+export type ConnectState = "connected" | "connecting" | "disconnected" | "error";
+export type ConnectEntry = {
+    id: string;
+    type: ConnectType;
+    name: string;
+    /**
+     * 版本、账号、地址等
+     */
+    detail?: string;
+    /**
+     * 缺省 disconnected
+     */
+    state?: ConnectState;
+    /**
+     * MCP 暴露的工具数
+     */
+    tools?: number;
+};
+export type ConnectMessage = {
+    kind: "connect";
+    title?: string;
+    entries: ConnectEntry[];
+};
+export type Message = TextMessage | CodeMessage | ListMessage | TableMessage | QuoteMessage | ToolMessage | AskMessage | ChoiceMessage | PlanMessage | ThinkingMessage | ProgressMessage | SummaryMessage | ImageMessage | ArtifactMessage | MemoryMessage | NoticeMessage | AgentsMessage | JobMessage | GoalMessage | WorkflowMessage | ComputerMessage | ScheduleMessage | DispatchMessage | QaMessage | SlashMessage | DeliveryMessage | ConnectMessage;
 /**
  * @typedef {"image" | "file"} AttachmentKind
  *
@@ -318,6 +561,7 @@ export type Message = TextMessage | CodeMessage | ListMessage | TableMessage | Q
  * @property {"plan"} kind
  * @property {string} title
  * @property {string[]} steps
+ * @property {"pending" | "started" | "done"} [status] 缺省 pending；已开始或已完成时不再显示按钮
  *
  * @typedef {Object} ThinkingMessage
  * @property {"thinking"} kind
@@ -384,10 +628,133 @@ export type Message = TextMessage | CodeMessage | ListMessage | TableMessage | Q
  * @property {string} [title]
  * @property {AgentItem[]} agents
  *
+ * @typedef {"queued" | "run" | "paused" | "ok" | "fail" | "idle"} RunStatus
+ *
+ * @typedef {Object} RunProgress
+ * @property {number} value 已完成量
+ * @property {number} [max] 总量，缺省按 100
+ * @property {string} [label] 进度说明，例如「3 / 12」
+ *
+ * @typedef {Object} RunNotice 完成通知
+ * @property {string} title
+ * @property {string} [detail]
+ * @property {"" | "warn" | "fail"} [tone]
+ * @property {string[]} [actions]
+ *
+ * @typedef {Object} RunFields 长任务的公共字段：持续输出、进度、完成通知、独立控制
+ * @property {RunStatus} [status] 缺省 run
+ * @property {RunProgress} [progress]
+ * @property {string} [output] 持续输出的尾部内容
+ * @property {RunNotice} [notice] 结束时的通知
+ * @property {string[]} [controls] 可用的独立控制（pause / resume / cancel / retry），缺省按 status 推导
+ * @property {string[]} [meta] 常驻显示的补充信息
+ * @property {boolean} [open] 输出区是否展开
+ *
+ * @typedef {RunFields & { kind: "job", title: string, target?: string }} JobMessage
+ *
+ * @typedef {Object} GoalMetric
+ * @property {string} label
+ * @property {string} value
+ * @property {ProgressState} [state]
+ *
+ * @typedef {RunFields & { kind: "goal", title: string, detail?: string, metrics?: GoalMetric[] }} GoalMessage
+ *
+ * @typedef {RunFields & { kind: "workflow", title: string, steps?: ProgressStep[] }} WorkflowMessage
+ *
+ * @typedef {Object} ComputerMessage
+ * @property {"computer"} kind
+ * @property {string} title 状态标题，例如「正在操作电脑」
+ * @property {string} [app] 正在操作的应用或窗口
+ * @property {ToolStatus} [status] 缺省 run
+ * @property {string} [note] 当前在做什么，或结束原因
+ * @property {string[]} [meta] 常驻显示的补充信息
+ *
+ * @typedef {Object} ScheduleTask
+ * @property {string} id
+ * @property {string} name
+ * @property {string} cron 表达式或自然语言描述
+ * @property {string} [next] 下次运行时间
+ * @property {string} [last] 上次运行时间
+ * @property {boolean} [enabled] 缺省 true
+ * @property {RunStatus} [status] 上次运行的结果
+ *
+ * @typedef {Object} ScheduleMessage
+ * @property {"schedule"} kind
+ * @property {string} [title]
+ * @property {ScheduleTask[]} tasks
+ *
+ * @typedef {Object} DispatchTask
+ * @property {string} id
+ * @property {string} [agent] 子代理名
+ * @property {string} task
+ * @property {RunStatus} state
+ * @property {string} [callback] 回调结果摘要
+ *
+ * @typedef {Object} DispatchMessage
+ * @property {"dispatch"} kind
+ * @property {string} [title]
+ * @property {DispatchTask[]} tasks
+ *
+ * @typedef {"pending" | "answered" | "skipped"} QaStatus
+ *
+ * @typedef {Object} QaMessage
+ * @property {"qa"} kind
+ * @property {string} [id] 宿主关联键，原样随动作回传
+ * @property {string} q
+ * @property {string} [hint]
+ * @property {string[]} [options] 快捷选项
+ * @property {string} [placeholder] 自由输入的占位文字
+ * @property {string} [answer] 已回答的内容
+ * @property {QaStatus} [status] 缺省 pending；已答或跳过时不再显示输入
+ *
+ * @typedef {Object} SlashMessage 命令发出后的结果卡
+ * @property {"slash"} kind
+ * @property {string} name 命令名，例如「/compact」
+ * @property {string} [args] 参数
+ * @property {string} [desc] 命令说明
+ * @property {ToolStatus} [status] 缺省 ok
+ * @property {string} [output] 命令输出
+ * @property {string} [note] 补充说明
+ *
+ * @typedef {"att" | "image" | "artifact"} DeliveryItemKind
+ *
+ * @typedef {Object} DeliveryItem
+ * @property {string} id 稳定标识：同名文件可能来自不同目录，宿主靠它解析
+ * @property {DeliveryItemKind} kind
+ * @property {string} name
+ * @property {string} [meta] 大小、格式等补充信息
+ * @property {string} [src] 图片地址
+ *
+ * @typedef {Object} DeliveryMessage
+ * @property {"delivery"} kind
+ * @property {string} [title]
+ * @property {string} [summary]
+ * @property {DeliveryItem[]} items
+ *
+ * @typedef {"mcp" | "plugin" | "external"} ConnectType
+ *
+ * @typedef {"connected" | "connecting" | "disconnected" | "error"} ConnectState
+ *
+ * @typedef {Object} ConnectEntry
+ * @property {string} id
+ * @property {ConnectType} type
+ * @property {string} name
+ * @property {string} [detail] 版本、账号、地址等
+ * @property {ConnectState} [state] 缺省 disconnected
+ * @property {number} [tools] MCP 暴露的工具数
+ *
+ * @typedef {Object} ConnectMessage
+ * @property {"connect"} kind
+ * @property {string} [title]
+ * @property {ConnectEntry[]} entries
+ *
  * @typedef {TextMessage | CodeMessage | ListMessage | TableMessage | QuoteMessage
  *   | ToolMessage | AskMessage | ChoiceMessage | PlanMessage | ThinkingMessage
  *   | ProgressMessage | SummaryMessage | ImageMessage | ArtifactMessage
- *   | MemoryMessage | NoticeMessage | AgentsMessage} Message
+ *   | MemoryMessage | NoticeMessage | AgentsMessage
+ *   | JobMessage | GoalMessage | WorkflowMessage | ComputerMessage
+ *   | ScheduleMessage | DispatchMessage | QaMessage | SlashMessage
+ *   | DeliveryMessage | ConnectMessage} Message
  */
 /** 所有支持的 kind。 */
 export declare const KINDS: string[];

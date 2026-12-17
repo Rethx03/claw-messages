@@ -14,6 +14,14 @@ import { renderAsk, renderChoice, renderPlan } from "./components/ask.js";
 import { buildThinking, renderThinking, renderProgress, renderSummary } from "./components/process.js";
 import { renderImage, renderArtifact, renderMemory, renderNotice } from "./components/output.js";
 import { renderAgents } from "./components/agents.js";
+import { buildRun, renderJob, renderGoal, renderWorkflow } from "./components/run.js";
+import { buildComputer, renderComputer } from "./components/computer.js";
+import { renderSchedule } from "./components/schedule.js";
+import { renderDispatch } from "./components/dispatch.js";
+import { renderQa } from "./components/interact.js";
+import { renderSlash } from "./components/slash.js";
+import { renderDelivery } from "./components/delivery.js";
+import { renderConnect } from "./components/connect.js";
 import { createMarkdownTextRenderer } from "./markdown.js";
 
 /**
@@ -22,6 +30,9 @@ import { createMarkdownTextRenderer } from "./markdown.js";
  * @typedef {import("./schema.js").ThinkingMessage} ThinkingMessage
  * @typedef {import("./schema.js").Role} Role
  * @typedef {import("./schema.js").Attachment} Attachment
+ * @typedef {import("./schema.js").RunStatus} RunStatus
+ * @typedef {import("./schema.js").RunProgress} RunProgress
+ * @typedef {import("./schema.js").ToolStatus} ToolStatus
  * @typedef {import("./components/context.js").Action} Action
  * @typedef {import("./components/context.js").RenderContext} RenderContext
  */
@@ -48,6 +59,16 @@ const RENDERERS = {
   memory: renderMemory,
   notice: renderNotice,
   agents: renderAgents,
+  job: renderJob,
+  goal: renderGoal,
+  workflow: renderWorkflow,
+  computer: renderComputer,
+  schedule: renderSchedule,
+  dispatch: renderDispatch,
+  qa: renderQa,
+  slash: renderSlash,
+  delivery: renderDelivery,
+  connect: renderConnect,
 };
 
 /** text 消息的默认渲染器：bot 回复天然带 Markdown。 */
@@ -138,6 +159,48 @@ export function renderMessage(item, ctx) {
  */
 
 /**
+ * 流式长任务控制器（job / goal / workflow 共用）：
+ * 持续输出、进度和完成通知都能增量更新，不必整段重绘。
+ *
+ * @typedef {Object} RunStream
+ * @property {HTMLElement} node
+ * @property {(delta: string) => void} push 追加一段输出增量
+ * @property {(text: string) => void} setOutput 整体替换输出
+ * @property {() => string} output 当前输出
+ * @property {(progress: RunProgress | null) => void} progress 更新进度，传 null 收掉进度条
+ * @property {(status: RunStatus) => void} status 更新状态
+ * @property {(patch?: Record<string, any>) => any} update 中途改字段（指标、步骤这类结构化字段），节点不变
+ * @property {(patch?: Record<string, any>) => any} finish 合并收尾字段并返回最终消息
+ * @property {(requestId?: string) => any} confirm 确认点击的控制：结算成目标状态
+ * @property {(requestId?: string) => any} reject 拒绝这次控制：恢复点击前的状态和按钮
+ */
+
+/**
+ * @typedef {Object} RunBeginOptions
+ * @property {string} title 必填：收尾的消息要能过校验、存下来回放
+ * @property {string} [target]
+ * @property {string} [detail]
+ * @property {RunStatus} [status] 缺省 run
+ * @property {string} [output]
+ * @property {RunProgress} [progress]
+ * @property {string[]} [meta]
+ * @property {boolean} [open]
+ */
+
+/**
+ * computer use 状态控制器：状态和说明就地更新，不重绘整张卡。
+ *
+ * @typedef {Object} ComputerStream
+ * @property {HTMLElement} node
+ * @property {(status: ToolStatus) => void} status 更新状态
+ * @property {(text: string) => void} note 更新当前在做什么
+ * @property {(patch?: Record<string, any>) => any} update 中途改字段，节点不变
+ * @property {(patch?: Record<string, any>) => any} finish 合并收尾字段并返回最终消息
+ * @property {(requestId?: string) => any} confirm 确认这次停止：结算成已取消
+ * @property {(requestId?: string) => any} reject 拒绝这次停止：恢复点击前的状态和按钮
+ */
+
+/**
  * 创建一个消息流。
  *
  * @param {HTMLElement} container 宿主给的空容器
@@ -156,6 +219,10 @@ export function renderMessage(item, ctx) {
  *   destroy: () => void,
  *   beginText: (options?: { role?: Role, text?: string, atts?: Attachment[] }) => TextStream,
  *   beginThinking: (options?: { text?: string, label?: string, open?: boolean }) => ThinkingStream,
+ *   beginJob: (options: RunBeginOptions) => RunStream,
+ *   beginGoal: (options: RunBeginOptions) => RunStream,
+ *   beginWorkflow: (options: RunBeginOptions) => RunStream,
+ *   beginComputer: (options?: { title?: string, app?: string, status?: ToolStatus, note?: string, meta?: string[] }) => ComputerStream,
  * }}
  */
 export function createStream(container, options = {}) {
@@ -189,6 +256,118 @@ export function createStream(container, options = {}) {
     const next = renderWith(message, ctx);
     if (node.parentNode === container) container.replaceChild(next, node);
     return next;
+  }
+
+  /**
+   * 开一条长任务流：job / goal / workflow 共用一套控制器。
+   *
+   * title 必填：finish() 返回的消息要能过 validateMessage，存下来才能回放。
+   *
+   * @param {"job" | "goal" | "workflow"} kind
+   * @param {Partial<RunBeginOptions>} [beginOptions]
+   * @returns {RunStream}
+   */
+  function beginRun(kind, beginOptions = {}) {
+    const title = typeof beginOptions.title === "string" ? beginOptions.title.trim() : "";
+    if (!title) {
+      const name = { job: "beginJob", goal: "beginGoal", workflow: "beginWorkflow" }[kind];
+      throw new TypeError(name + " 需要 title：收尾的消息要能过校验、存下来回放。");
+    }
+
+    /** @type {any} */
+    const message = Object.assign({ kind, status: "run" }, beginOptions, { title });
+    const built = buildRun(message, ctx, { streaming: true });
+    container.appendChild(built.node);
+
+    /**
+     * 合并字段并同步到卡片，节点不变。
+     * @param {Record<string, any>} [patch]
+     */
+    function merge(patch) {
+      if (patch) Object.assign(message, patch);
+      built.sync(message);
+      return message;
+    }
+
+    return {
+      node: built.node,
+      push(delta) {
+        message.output = (message.output || "") + String(delta);
+        built.sync({ output: message.output });
+      },
+      setOutput(text) {
+        message.output = String(text);
+        built.sync({ output: message.output });
+      },
+      output() {
+        return message.output || "";
+      },
+      progress(next) {
+        message.progress = next;
+        built.sync({ progress: next });
+      },
+      status(next) {
+        message.status = next;
+        built.sync({ status: next });
+      },
+      update: merge,
+      finish: merge,
+      confirm(requestId) {
+        message.status = built.confirm(requestId);
+        return message;
+      },
+      reject(requestId) {
+        message.status = built.reject(requestId);
+        return message;
+      },
+    };
+  }
+
+  /**
+   * 开一条 computer use 状态：状态和说明就地更新，不重绘整张卡。
+   *
+   * @param {{ title?: string, app?: string, status?: ToolStatus, note?: string, meta?: string[] }} [beginOptions]
+   * @returns {ComputerStream}
+   */
+  function beginComputer(beginOptions = {}) {
+    /** @type {any} */
+    const message = Object.assign(
+      { kind: "computer", title: "正在操作电脑", status: "run" },
+      beginOptions,
+    );
+    const built = buildComputer(message, ctx);
+    container.appendChild(built.node);
+
+    /**
+     * @param {Record<string, any>} [patch]
+     */
+    function merge(patch) {
+      if (patch) Object.assign(message, patch);
+      built.sync(message);
+      return message;
+    }
+
+    return {
+      node: built.node,
+      status(next) {
+        message.status = next;
+        built.sync({ status: next });
+      },
+      note(text) {
+        message.note = String(text);
+        built.sync({ note: message.note });
+      },
+      update: merge,
+      finish: merge,
+      confirm(requestId) {
+        message.status = built.confirm(requestId);
+        return message;
+      },
+      reject(requestId) {
+        message.status = built.reject(requestId);
+        return message;
+      },
+    };
   }
 
   return {
@@ -298,10 +477,28 @@ export function createStream(container, options = {}) {
         },
       };
     },
+
+    /** 开一条长任务：持续输出、进度、完成通知都能增量更新。 */
+    beginJob(beginOptions) {
+      return beginRun("job", beginOptions);
+    },
+
+    beginGoal(beginOptions) {
+      return beginRun("goal", beginOptions);
+    },
+
+    beginWorkflow(beginOptions) {
+      return beginRun("workflow", beginOptions);
+    },
+
+    /** 开一条 computer use 状态：状态和说明就地更新。 */
+    beginComputer(beginOptions) {
+      return beginComputer(beginOptions);
+    },
   };
 }
 
 export { validateMessage, KINDS } from "./schema.js";
-export { ICONS, STATUS } from "./icons.js";
+export { ICONS, STATUS, RUN_STATUS } from "./icons.js";
 /** 纯文本渲染器：给 ctx.textRenderer 用，或 createStream({ markdown: false })。 */
 export { renderText as renderPlainText };

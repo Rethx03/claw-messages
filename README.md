@@ -6,7 +6,7 @@ Claw 消息组件：bot 回复可能出现的各种信息形态。原生 DOM，�
 
 运行时（`electron/harness`、`agent/tools`）产出消息，UI 负责显示。这两端之间原本没有契约——原型里是一堆临时对象，字段名和渲染函数隐式约定。把 `kind` 判别联合固化成类型之后，两边可以各自演化。
 
-**进包**：17 种消息组件的渲染、样式、图标、schema 校验。
+**进包**：27 种消息组件的渲染、样式、图标、schema 校验。
 
 **留在应用**：布局、bot 列表、输入框、标注栏、头像与示例数据。
 
@@ -48,6 +48,30 @@ thinking.push("先看现状");
 thinking.finish();          // 缺省标记为已结束
 ```
 
+长任务（`job` / `goal` / `workflow`）用同一套控制器，持续输出、进度、状态和完成通知都能增量更新：
+
+```js
+const job = stream.beginJob({ title: "构建安装包", target: "npm run dist" });
+job.push("打包 renderer…");                    // 持续输出，只改输出节点
+job.progress({ value: 3, max: 12 });           // 进度
+job.status("ok");                              // 状态
+job.finish({ notice: { title: "构建完成" } });  // 完成通知，返回最终消息
+```
+
+`beginGoal` / `beginWorkflow` 用法相同，`title` 必填：收尾的消息要能过 `validateMessage`，存下来才能回放。`update(patch)` 用来中途改结构化字段（workflow 的 `steps`、goal 的 `metrics`），节点不变；`finish(patch)` 语义上是收尾。卡上的控制按钮（暂停 / 继续 / 取消 / 重试 / 立即运行）由 `status` 推导，宿主可以用 `controls` 字段指定给哪几个。
+
+**控制按钮点了不会立刻结算**：先进入等待态（显示「暂停中」、收起按钮），再把 `<kind>.control` 抛给宿主——顺序不能反，宿主可能在 `onAction` 里就同步回执。动作里带 `requestId`；`confirm(requestId)` / `reject(requestId)` 只认当前这次操作，迟到的旧回执不会误结算后一次点击。宿主回写新状态也算确认，回写点击前的状态只说明还没处理；失败时 `reject()` 恢复按钮。
+
+computer use 状态卡也有控制器，状态和说明就地更新，节点不变：
+
+```js
+const computer = stream.beginComputer({ title: "正在操作电脑", app: "Chrome" });
+computer.note("正在点击搜索结果");              // 当前在做什么
+computer.finish({ status: "ok", note: "操作完成。" });
+```
+
+「停止」同样先进入等待态再发事件，回执同样凭 `requestId` 对账：`confirm(requestId)` 结算成已取消，`reject(requestId)` 恢复按钮。
+
 单条渲染也可以直接用：
 
 ```js
@@ -63,7 +87,7 @@ const node = renderMessage(msg, ctx);
 
 ## 消息类型
 
-`kind` 判别联合，共 17 种：
+`kind` 判别联合，共 27 种：
 
 | kind | 说明 |
 |---|---|
@@ -75,7 +99,7 @@ const node = renderMessage(msg, ctx);
 | `tool` | 工具调用；展开内容分四种：普通文本 / `diff` / `term` / `results`；`meta` 是常驻显示的补充信息，`note` 在展开区 |
 | `ask` | 审批卡，`danger: true` 是危险操作；`status` 为 `allowed` / `denied` 时不显示按钮，只显示结果、来源与理由 |
 | `choice` | 选项按钮组 |
-| `plan` | 计划步骤 + 开始执行 |
+| `plan` | 计划步骤 + 开始执行；`status` 为 `started` / `done` 时不再显示按钮 |
 | `thinking` | 思考中；`text` 是可折叠的推理文本，`done` 标记结束 |
 | `progress` | 多步进度，步骤状态 `done` / `run` / `fail` / `todo` |
 | `summary` | 完成总结：统计、文件清单、后续动作 |
@@ -84,6 +108,16 @@ const node = renderMessage(msg, ctx);
 | `memory` | 记忆写入提示，可撤销 |
 | `notice` | 异常提示，`tone` 为 `fail` / `warn` / 空 |
 | `agents` | 子代理列表，`state` 为 `running` / `idle` / `closed` |
+| `job` | 长任务：持续输出、进度、完成通知、独立控制（暂停 / 继续 / 取消 / 重试 / 立即运行） |
+| `goal` | 目标：带指标（`metrics`）和 `detail`，其余同 `job` |
+| `workflow` | 工作流：带步骤状态（`steps`），其余同 `job` |
+| `computer` | computer use 状态卡：现在是不是正在操作电脑、在操作什么、还能不能停 |
+| `schedule` | 定时任务：cron、下次 / 上次运行、启用开关、立即运行、编辑 |
+| `dispatch` | 子代理任务分发和回调：任务状态、回调摘要、取消 / 重试 |
+| `qa` | 问答卡：选项 + 自由输入；已答或跳过后只显示结果 |
+| `slash` | 斜杠命令回执卡：命令发出后展示命令名、参数、状态和输出 |
+| `delivery` | 交付卡片：把附件、图片和文件产物条目收成一张卡，条目带稳定 `id` |
+| `connect` | MCP、插件和外部连接：按类型出标签，连接 / 断开 |
 
 完整字段见 `src/schema.js` 的 JSDoc typedef，或 `types/schema.d.ts`。
 
@@ -104,8 +138,18 @@ const node = renderMessage(msg, ctx);
 | `thinking.toggle` | 展开 / 收起推理文本 |
 | `agent.select` | 点子代理列表里的一条，`value` 是它的 `id` |
 | `action` | 总结和异常提示上的自定义按钮，`label` 是按钮文字 |
+| `job.control` / `goal.control` / `workflow.control` | 长任务的独立控制，`value` 为 `pause` / `resume` / `cancel` / `retry` / `run` |
+| `job.toggle` / `goal.toggle` / `workflow.toggle` | 展开 / 收起持续输出 |
+| `job.action` / `goal.action` / `workflow.action` | 完成通知上的自定义按钮，`label` 是按钮文字 |
+| `computer.stop` | 停止操作电脑 |
+| `schedule.toggle` | 启用 / 停用一条定时任务，`value` 是任务 `id`，`text` 是目标状态 `on` / `off` |
+| `schedule.run` / `schedule.edit` | 立即运行 / 编辑，`value` 是任务 `id` |
+| `dispatch.cancel` / `dispatch.retry` | 取消 / 重试一条派出去的任务，`value` 是任务 `id` |
+| `qa.answer` / `qa.skip` | 回答 / 跳过问答卡，`value` 是回答内容 |
+| `delivery.open` | 打开交付条目，`value` 是条目 `id`，`label` 是文件名 |
+| `connect.toggle` | 连接 / 断开，`value` 是条目 `id`，`text` 是目标状态 `on` / `off`；首击即锁定，宿主重绘本卡时解锁 |
 
-卡片会先在本地换成结果态（已允许、已拒绝、已撤销），宿主拿到动作后可以重绘覆盖。
+审批、选项、记忆这类卡片会先在本地换成结果态（已允许、已拒绝、已撤销），宿主拿到动作后可以重绘覆盖；长任务和 computer use 的控制按钮则等宿主确认后才结算。
 
 ## Markdown
 
